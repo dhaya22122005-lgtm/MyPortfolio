@@ -1,146 +1,310 @@
-import React, { useRef, useEffect, useState } from 'react'
-import useOnScreen from '../hooks/useOnScreen'
+import React, { useState, useEffect, useRef } from 'react'
+import { motion, useScroll, useTransform } from 'framer-motion'
+import { FaGithub, FaArrowRight } from 'react-icons/fa'
 import scrollToId from '../utils/scrollToId'
 import profileImg from '../assets/profile.jpg'
 
-function useTyping(phrases, speed = 60, pause = 1400) {
-  const [text, setText] = useState('')
-  const [idx, setIdx] = useState(0)
+function useTyping(texts, speed = 50, pause = 1500) {
+  const [displayText, setDisplayText] = useState('')
+  const [textIndex, setTextIndex] = useState(0)
   const [isDeleting, setIsDeleting] = useState(false)
 
   useEffect(() => {
-    let timeout
-    const current = phrases[idx % phrases.length]
-    if (!isDeleting) {
-      timeout = setTimeout(() => setText(current.slice(0, text.length + 1)), speed)
-      if (text === current) timeout = setTimeout(() => setIsDeleting(true), pause)
-    } else {
-      timeout = setTimeout(() => setText(current.slice(0, text.length - 1)), speed / 2)
-      if (text === '') {
-        setIsDeleting(false)
-        setIdx(i => i + 1)
+    const currentText = texts[textIndex % texts.length]
+    const timeout = setTimeout(() => {
+      if (!isDeleting) {
+        setDisplayText(currentText.slice(0, displayText.length + 1))
+        if (displayText === currentText) {
+          setTimeout(() => setIsDeleting(true), pause)
+        }
+      } else {
+        setDisplayText(currentText.slice(0, displayText.length - 1))
+        if (displayText === '') {
+          setIsDeleting(false)
+          setTextIndex(prev => prev + 1)
+        }
       }
-    }
+    }, isDeleting ? speed / 2 : speed)
     return () => clearTimeout(timeout)
-  }, [text, isDeleting, idx, phrases, speed, pause])
+  }, [displayText, isDeleting, textIndex, texts, speed, pause])
 
-  return text
+  return displayText
 }
 
-export default function Hero(){
-  const ref = useRef()
-  const onScreen = useOnScreen(ref, '-100px')
-  const typing = useTyping([
-    'Web Applications that Perform',
-    'Clean & Structured Architecture',
-    'Secure Full-Stack Solutions'
-  ], 50, 1600)
+export default function Hero() {
+  const containerRef = useRef(null)
+  const circleRef = useRef(null)
+  const { scrollYProgress } = useScroll()
+  
+  const y = useTransform(scrollYProgress, [0, 0.3], [0, -30])
+  const opacity = useTransform(scrollYProgress, [0, 0.3], [1, 0])
+
+  const typingTexts = [
+    "Building secure and scalable web applications",
+    "Clean architecture and powerful backend systems"
+  ]
+  const typedText = useTyping(typingTexts)
+
+  useEffect(() => {
+    if (circleRef.current) {
+      circleRef.current.style.strokeDashoffset = '0'
+    }
+  }, [])
 
   return (
-    <div ref={ref} className={`fade-in ${onScreen ? 'visible' : ''} py-20`}> 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-        <div>
-          {/* Main Title with animated icon */}
-          <div className="flex items-center gap-2 hero-fade-in-up">
-            <span className="text-5xl icon-rotate">👋</span>
-            <h1 className="text-4xl sm:text-5xl font-bold leading-tight title-slide-in">Hi, I'm <span className="gradient-accent">Dhayanandh</span></h1>
-          </div>
+    <div ref={containerRef} className="w-full py-12 relative">
+      {/* Silhouette martial arts background */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <motion.div
+          style={{ y: useTransform(scrollYProgress, [0, 1], [0, 50]) }}
+          className="absolute right-0 bottom-0 w-full h-full opacity-5"
+        >
+          <svg viewBox="0 0 400 600" preserveAspectRatio="xMidYMax meet" className="w-full h-full object-cover">
+            <defs>
+              <linearGradient id="silhouetteGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#1a1a1a" />
+                <stop offset="100%" stopColor="#000000" />
+              </linearGradient>
+            </defs>
+            <path 
+              fill="url(#silhouetteGradient)"
+              d="M200,50 
+                 C180,50 170,70 170,90 
+                 C170,100 175,110 180,115
+                 L160,120 
+                 C140,125 130,140 135,160
+                 L145,180 
+                 C130,185 115,200 120,220
+                 L140,230
+                 C135,250 140,270 150,280
+                 L140,350
+                 C135,380 140,400 150,410
+                 L145,480
+                 C140,510 145,530 160,540
+                 L165,580
+                 C170,590 180,595 190,595
+                 L195,540
+                 C200,530 205,520 210,510
+                 L215,540
+                 L220,595
+                 C230,595 240,590 245,580
+                 L250,540
+                 C265,530 270,510 265,480
+                 L260,410
+                 C270,400 275,380 270,350
+                 L260,280
+                 C270,270 275,250 270,230
+                 L290,220
+                 C295,200 280,185 265,180
+                 L275,160
+                 C280,140 270,125 250,120
+                 L230,115
+                 C235,110 240,100 240,90
+                 C240,70 230,50 200,50
+                 Z"
+            />
+          </svg>
+        </motion.div>
+      </div>
 
-          {/* Subtitle with animated icon */}
-          <div className="flex items-center gap-2 mt-2 hero-fade-in-up hero-fade-in-up-delay-1">
-            <span className="text-2xl icon-pulse">💻</span>
-            <p className="text-lg text-gray-300 title-fade-in">Full-Stack Developer | React &amp; Spring Boot</p>
-          </div>
+      <motion.div style={{ y, opacity }} className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center relative z-10">
+        <motion.div
+          initial={{ opacity: 0, x: -50 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.8, delay: 0.3 }}
+        >
+          <motion.h1 
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.5 }}
+            className="text-5xl sm:text-6xl lg:text-7xl font-serif font-bold leading-tight"
+          >
+            <span className="text-paper-white">Dhayanandh</span>
+          </motion.h1>
+          
+          <motion.p 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.6, delay: 0.7 }}
+            className="mt-4 text-xl sm:text-2xl text-gray-400 font-light"
+          >
+            Full Stack Developer
+          </motion.p>
+          
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.6, delay: 0.8 }}
+            className="mt-2 flex items-center gap-3 text-lg text-gray-500"
+          >
+            <span className="flex items-center gap-1">
+              <span className="w-1.5 h-1.5 bg-seal-red rounded-full"></span>
+              React
+            </span>
+            <span className="text-gray-700">•</span>
+            <span className="flex items-center gap-1">
+              <span className="w-1.5 h-1.5 bg-seal-red rounded-full"></span>
+              Spring Boot
+            </span>
+          </motion.div>
 
-          {/* Enhanced Description */}
-          <p className="mt-6 text-gray-300 max-w-xl leading-relaxed hero-fade-in-up hero-fade-in-up-delay-1">
-            I build secure, scalable, and performance-driven web applications. From crafting intuitive React interfaces to engineering structured Spring Boot backend systems, I focus on clarity, clean architecture, and real-world impact.
-          </p>
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.6, delay: 1 }}
+            className="mt-6 h-8"
+          >
+            <span className="text-lg text-gray-300">
+              {typedText}
+              <span className="inline-block w-0.5 h-5 bg-seal-red ml-1 animate-pulse"></span>
+            </span>
+          </motion.div>
 
-          {/* Typing effect text */}
-          <div className="mt-4 text-sm text-gray-300 hero-fade-in-up hero-fade-in-up-delay-2">
-            <span className="typing">{typing}</span>
-          </div>
-
-          {/* Animated Highlight Badges */}
-          <div className="mt-6 flex flex-wrap gap-3 hero-fade-in-up hero-fade-in-up-delay-2">
-            <div className="hero-badge">
-              <span>⚡</span>
-              <span className="text-xs font-medium text-gray-200">Performance-Focused</span>
-            </div>
-            <div className="hero-badge">
-              <span>🔐</span>
-              <span className="text-xs font-medium text-gray-200">Secure Architecture</span>
-            </div>
-            <div className="hero-badge">
-              <span>🎨</span>
-              <span className="text-xs font-medium text-gray-200">UI Precision</span>
-            </div>
-          </div>
-
-          {/* Premium Buttons */}
-          <div className="mt-8 flex flex-wrap gap-4 items-center">
-            {/* Primary Button */}
-            <button 
-              onClick={() => scrollToId('projects')} 
-              className="hero-button hero-button-1 hero-btn-primary inline-flex items-center gap-2 px-6 py-3 rounded-lg text-white font-semibold transition-all duration-300"
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 1.2 }}
+            className="mt-8 flex flex-wrap gap-4"
+          >
+            <motion.button 
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => scrollToId('battles')}
+              className="inline-flex items-center gap-2 px-6 py-3 bg-seal-red hover:bg-red-800 text-white font-semibold rounded transition-all duration-200"
             >
-              🔥 View Projects
-            </button>
-
-            {/* Secondary Button */}
-            <a 
-              href="https://drive.google.com/uc?export=download&id=1YJvEGomt7TrWT7mJhM2osOCHMczAeaIE
-" 
-              download="Dhayanandh_Resume.pdf"
-              className="hero-button hero-button-2 hero-btn-secondary inline-flex items-center gap-2 px-6 py-3 rounded-lg text-gray-200 font-semibold border-2 border-gradient-to-r from-blue-500 to-purple-500 transition-all duration-300"
-              style={{
-                borderImage: 'linear-gradient(135deg, #3b82f6, #7c3aed) 1'
-              }}
+              View Projects
+              <FaArrowRight className="text-sm" />
+            </motion.button>
+            <motion.a 
+              whileHover={{ scale: 1.05, borderColor: '#b91c1c' }}
+              whileTap={{ scale: 0.95 }}
+              href="https://github.com/dhaya22122005-lgtm"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 px-6 py-3 border border-gray-700 hover:border-seal-red text-gray-300 font-semibold rounded transition-all duration-200"
             >
-              📄 Download Resume
-            </a>
-
-            {/* Tertiary Button */}
-            <button 
+              <FaGithub className="text-lg" />
+              GitHub
+            </motion.a>
+            <motion.button 
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
               onClick={() => scrollToId('contact')}
-              className="hero-button hero-button-3 hero-btn-tertiary inline-flex items-center gap-2 px-6 py-3 rounded-lg text-gray-200 font-semibold transition-all duration-300"
+              className="inline-flex items-center gap-2 px-6 py-3 border border-gray-700 hover:border-seal-red text-gray-300 font-semibold rounded transition-all duration-200"
             >
-              📩 Contact Me
-            </button>
-          </div>
-        </div>
+              Contact
+            </motion.button>
+          </motion.div>
+        </motion.div>
 
-        {/* Enhanced Image Section */}
-        <div className="order-first md:order-last flex flex-col justify-center md:justify-end items-center md:items-end hero-fade-in-up">
+        <motion.div 
+          initial={{ opacity: 0, scale: 0.8 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 1, delay: 0.5 }}
+          className="flex justify-center lg:justify-end"
+        >
           <div className="relative">
-            {/* Gradient glow behind image */}
-            <div className="absolute -inset-8 bg-gradient-to-r from-blue-500/20 via-purple-500/20 to-blue-500/10 rounded-3xl blur-3xl -z-20 animate-pulse" />
+            {/* Ink circle behind profile */}
+            <motion.div
+              animate={{ 
+                rotate: 360,
+              }}
+              transition={{ 
+                duration: 60, 
+                repeat: Infinity, 
+                ease: "linear" 
+              }}
+              className="absolute inset-0 w-64 h-64 sm:w-80 sm:h-80"
+            >
+              <svg viewBox="0 0 200 200" className="w-full h-full">
+                <defs>
+                  <linearGradient id="inkCircleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#b91c1c" stopOpacity="0.3" />
+                    <stop offset="50%" stopColor="#b91c1c" stopOpacity="0.1" />
+                    <stop offset="100%" stopColor="#1a1a1a" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+                <circle
+                  cx="100"
+                  cy="100"
+                  r="90"
+                  fill="none"
+                  stroke="url(#inkCircleGrad)"
+                  strokeWidth="2"
+                  strokeDasharray="10 5"
+                />
+                <circle
+                  cx="100"
+                  cy="100"
+                  r="70"
+                  fill="none"
+                  stroke="#b91c1c"
+                  strokeWidth="1"
+                  opacity="0.3"
+                />
+              </svg>
+            </motion.div>
             
-            {/* Main image container with floating animation */}
-            <div className="relative w-64 h-80 rounded-3xl overflow-hidden shadow-2xl floating-image transition-transform duration-300 hover:scale-105"
-                 style={{
-                   border: '3px solid',
-                   borderImage: 'linear-gradient(135deg, #3b82f6 0%, #7c3aed 100%) 1',
-                   boxShadow: '0 30px 60px rgba(59, 130, 246, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 50px rgba(124, 58, 237, 0.15)'
-                 }}>
+            {/* Static ink circle */}
+            <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 400 400">
+              <circle
+                ref={circleRef}
+                cx="200"
+                cy="200"
+                r="160"
+                fill="none"
+                stroke="#b91c1c"
+                strokeWidth="3"
+                strokeDasharray="1000"
+                strokeDashoffset="0"
+                className="opacity-80"
+              />
+              <circle
+                cx="200"
+                cy="200"
+                r="155"
+                fill="none"
+                stroke="rgba(181, 28, 28, 0.2)"
+                strokeWidth="8"
+                strokeDasharray="50 30"
+              />
+            </svg>
+            
+            <motion.div
+              whileHover={{ scale: 1.02 }}
+              className="relative w-64 h-64 sm:w-80 sm:h-80 rounded-full overflow-hidden border-2 border-seal-red/50 shadow-2xl"
+            >
               <img 
                 src={profileImg} 
                 alt="Dhayanandh" 
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover grayscale hover:grayscale-0 transition-all duration-500"
               />
-            </div>
-            
-            {/* Bottom glow accent */}
-            <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-48 h-24 bg-gradient-to-t from-blue-600/20 to-transparent rounded-full blur-3xl -z-10" />
+              <div className="absolute inset-0 bg-gradient-to-t from-ink-black/30 to-transparent" />
+            </motion.div>
           </div>
-          
-          {/* Professional subtitle */}
-          <div className="text-center mt-8 hero-fade-in-up hero-fade-in-up-delay-3">
-            <p className="text-gray-400 text-sm font-medium">Full Stack Developer | India</p>
+        </motion.div>
+      </motion.div>
+
+      <motion.div 
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 1.5 }}
+        className="mt-16 text-center relative z-10"
+      >
+        <p className="text-gray-600 text-sm tracking-[0.3em] uppercase">
+          Scroll to explore
+        </p>
+        <motion.div 
+          animate={{ y: [0, 10, 0] }}
+          transition={{ repeat: Infinity, duration: 2 }}
+          className="mt-4"
+        >
+          <div className="w-6 h-10 border-2 border-gray-700 rounded-full mx-auto flex justify-center pt-2">
+            <div className="w-1 h-3 bg-seal-red rounded-full"></div>
           </div>
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
     </div>
   )
 }
+
